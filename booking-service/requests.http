@@ -192,7 +192,7 @@ GET {{host}}/bookings/{{createBooking.response.body.id}}
 # PAYMENTS
 #####################################################################
 
-@paySeatA = 5
+@paySeatA = 4
 @paySeatB = 2
 
 ### P1. Ali books seat A (201)

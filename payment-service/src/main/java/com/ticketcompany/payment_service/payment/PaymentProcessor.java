@@ -47,10 +47,14 @@ public class PaymentProcessor {
             return;
         }
 
+        if (existing.getStatus() == PaymentStatus.REFUNDED) {
+            log.info("Duplicate payment request for booking {}; already refunded, nothing to re-send", bookingId);
+            return;
+        }
+
         log.info("Duplicate payment request for booking {}; re-sending result {}", bookingId, existing.getStatus());
         resultPublisher.publish(new PaymentCompletedEvent(bookingId, existing.getStatus().name()));
     }
-
     private void completeCharge(Payment payment) {
         String outcome = fakeBank.charge(payment.getBookingId(), payment.getAmount(), payment.getPaymentToken());
 

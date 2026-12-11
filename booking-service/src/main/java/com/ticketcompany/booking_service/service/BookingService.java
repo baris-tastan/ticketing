@@ -50,6 +50,7 @@ public class BookingService {
 
         paymentRequestPublisher.publish(new PaymentRequestedEvent(
                 bookingId, booking.getSeat().getPrice(), toPaymentToken(cardNumber)));
+                
 
         return;
     }

@@ -29,6 +29,9 @@ public class Payment {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Version
+    private Long version;
+
     protected Payment() {
     }
 
@@ -41,18 +44,23 @@ public class Payment {
     }
 
     public void approve() {
-        requireProcessing();
+        requireStatus(PaymentStatus.PROCESSING);
         this.status = PaymentStatus.APPROVED;
     }
 
     public void decline() {
-        requireProcessing();
+        requireStatus(PaymentStatus.PROCESSING);
         this.status = PaymentStatus.DECLINED;
     }
 
-    private void requireProcessing() {
-        if (status != PaymentStatus.PROCESSING) {
-            throw new IllegalStateException("Payment " + id + " is already " + status);
+    public void refund() {
+        requireStatus(PaymentStatus.APPROVED);
+        this.status = PaymentStatus.REFUNDED;
+    }
+
+    private void requireStatus(PaymentStatus expected) {
+        if (status != expected) {
+            throw new IllegalStateException("Payment " + id + " is " + status + ", expected " + expected);
         }
     }
 
