@@ -13,16 +13,23 @@ import com.ticketcompany.booking_service.domain.BookingStatus;
 import com.ticketcompany.booking_service.payment.PaymentOutcome;
 import com.ticketcompany.booking_service.repository.BookingRepository;
 
+import com.ticketcompany.booking_service.messaging.RefundRequestPublisher;
+import com.ticketcompany.booking_service.messaging.RefundRequestedEvent;
+
 @Service
 public class PaymentResultService {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentResultService.class);
 
     private final BookingRepository bookingRepository;
+    private final RefundRequestPublisher refundRequestPublisher;
 
-    public PaymentResultService(BookingRepository bookingRepository) {
+    public PaymentResultService(BookingRepository bookingRepository,
+                                RefundRequestPublisher refundRequestPublisher) {
         this.bookingRepository = bookingRepository;
+        this.refundRequestPublisher = refundRequestPublisher;
     }
+
     @Transactional
     public void applyPaymentResult(Long bookingId, PaymentOutcome outcome) {
         Optional<Booking> found = bookingRepository.findWithSeatById(bookingId);
@@ -44,7 +51,7 @@ public class PaymentResultService {
 
         if (booking.isExpired(Instant.now())) {
             booking.cancel();
-            log.warn("REFUND NEEDED: booking {} was paid after its deadline", bookingId);
+            requestRefund(bookingId, "paid after its deadline");
             return;
         }
 
@@ -61,6 +68,11 @@ public class PaymentResultService {
             log.info("Ignoring duplicate APPROVED result for booking {}", booking.getId());
             return;
         }
-        log.warn("REFUND NEEDED: booking {} was paid but is already {}", booking.getId(), booking.getStatus());
+        requestRefund(booking.getId(), "paid but booking is already " + booking.getStatus());
+    }
+
+    private void requestRefund(Long bookingId, String reason) {
+        log.warn("Requesting refund for booking {}: {}", bookingId, reason);
+        refundRequestPublisher.publish(new RefundRequestedEvent(bookingId));
     }
 }
